@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case report form</title>
+<style>
+:root{--bg:#fbfbfa;--fg:#1d2433;--mut:#667085;--line:#dcdfe6;--card:#f1f3f7;--ac:#24408e;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#14171f;--fg:#e8eaf0;--mut:#9aa1b2;--line:#2b3140;--card:#1c212c;--ac:#8fa8f2;--on:#10162a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header span{flex:1;text-align:right;color:var(--mut);font-size:13px}
+main{max-width:980px;margin:0 auto;padding:14px 14px 90px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=radio],input[type=checkbox]{width:auto;padding:0}
+button{background:var(--ac);color:var(--on);border:0;font-weight:600;cursor:pointer}
+button.g{background:none;color:var(--fg);border:1px solid var(--line);font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row input{flex:1;min-width:140px}
+.err{color:#c0392b}.row input[type=checkbox]{flex:none}.pb{display:grid;grid-template-columns:150px 1fr 40px;gap:6px;align-items:center;font-size:12px;margin:4px 0}.pb i{display:block;height:10px;border-radius:5px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden}.pb i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--ac)}.pb b{text-align:right;white-space:nowrap}
+svg{width:100%;height:auto}
+.cd{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.cd h4{margin:0 0 6px;font-size:14px}#dg,#pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+#v1{max-width:340px;margin:40px auto;display:grid;gap:10px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--line);padding:5px 7px;text-align:left;font-size:13px;vertical-align:middle}
+th{background:var(--card)}#tb tr{cursor:pointer}#tb tr:hover{background:var(--card)}
+details{border:1px solid var(--line);border-radius:10px;margin:10px 0}
+summary{padding:12px 14px;font-weight:600;cursor:pointer}
+details>.f{padding:0 14px 12px}
+.l{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
+.f input:not([type=radio]):not([type=checkbox]),.f select,.f textarea{width:100%}
+.rg{display:flex;flex-wrap:wrap;gap:4px 14px}.rg label{display:flex;gap:5px;align-items:center}
+.sc{overflow-x:auto}td input,td select{min-width:58px;padding:4px 6px}
+td input[readonly],.f input[readonly]{background:none;font-weight:700}
+.bar{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 14px;background:var(--bg);border-top:1px solid var(--line);justify-content:flex-end;z-index:5}
+#hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}.toast.bad{background:#c0392b;color:#fff}
+</style></head><body>
+<header><b id="ttl"></b><span id="who"></span><button id="out" class="g" hidden>Log out</button></header>
+<main>
+<section id="v1">
+<h2 style="margin:0">Sign in</h2>
+<input id="u" placeholder="Username" autocomplete="username">
+<input id="p" type="password" placeholder="Password" autocomplete="current-password">
+<button id="go">Sign in</button><p id="e" class="err"></p>
+</section>
+
+<section id="v2" hidden>
+<div class="row"><input id="cr" placeholder="CR number of new patient"><select id="site" hidden></select></div>
+<div class="row"><label class="rg"><input type="checkbox" id="cons">Written informed consent signed and ICF filed</label><input id="cdt" type="date" title="Date of consent"><button id="reg" disabled>Register patient</button></div>
+<div class="row"><input id="q" placeholder="Search by UID, CR number or site"><select id="pf" title="Filter"></select><button id="ex" class="g">Export CSV</button><button id="pgb" class="g">Progress</button><button id="db" class="g" hidden>Dashboard</button></div>
+<div class="sc"><table><thead><tr><th>UID</th><th>CR no.</th><th>Site</th><th style="min-width:110px">CRF complete</th><th>Stage</th><th>Last saved (UTC)</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+
+<section id="v3" hidden>
+<div id="hd"><span id="id"></span><span><button id="hb" class="g">History</button> <button id="bk" class="g">All patients</button></span></div>
+<div id="fp"></div>
+<div id="hist" hidden class="sc"><table id="lg"></table></div>
+<div id="root"></div>
+<div class="bar"><span id="ss" class="l" style="margin:0 auto 0 0"></span><button id="sv">Save changes</button></div>
+</section>
+
+<section id="v4" hidden>
+<div class="row"><select id="df"></select><button id="b4" class="g">All patients</button></div>
+<p id="dsum" class="l"></p><div id="dg"></div>
+</section>
+
+<section id="v5" hidden>
+<div class="row"><button id="b5" class="g">All patients</button></div>
+<div id="pg"></div>
+</section>
+</main><div id="t" class="toast"></div>
+
+<script>
+const API='https://script.google.com/macros/s/AKfycbx5CqOqujUUr9V29yoTl4NBjG9PUUpU9z-75UKjlxB97UqQRphzUWltLkgqEpmOYd5xlA/exec';
+const L=s=>s.split(';'),$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// ===== STUDY CONFIG (example: PARC CRS multicentric study). Copy and edit for a new study. =====
+// sites: {Site name: 3-letter UID prefix}. target: patients per site. months: study duration.
+// consent: data keys pre-filled at registration (flag='Yes', date=consent date). Must exist in FORM.
+const STUDY={title:'PARC · CRS case report form',sites:{Kalyani:'KAL',Mangalagiri:'MAN',Bathinda:'BTI',Rajkot:'RJK'},target:60,months:24,consent:{flag:'i4',date:'dc'}};
+const YN='Yes;No',NO='None;Yes';
+// ---- FORM: [sectionId,title,[items]]. item=[key,label,type,options]. Types: t n d tm x r c s | S(sum) M(mean) | g(grid)
+const SN=['Need to blow nose','Nasal blockage','Sneezing','Runny nose','Cough','Post-nasal discharge','Thick nasal discharge','Ear fullness','Dizziness','Ear pain','Facial pain / pressure','Decreased sense of smell / taste','Difficulty falling asleep','Waking up at night','Lack of a good night’s sleep','Waking up tired','Fatigue','Reduced productivity','Reduced concentration','Frustrated / restless / irritable','Sad','Embarrassed'];
+const LR=[['R','Right'],['L','Left']].map(([a,b])=>[a,b,'s','0;1;2']);
+const HC=[...Array(10)].map((_,i)=>['c'+(i+1),i+1,'n']).concat([[ 'm','Mean','M']]);
+// item = [key,label,type,options]; types: t n d tm x r c s S(sum) M(mean) g(grid: key,label,'g',rows,cols)
+const FORM=[
+['A','Enrolment and eligibility',[
+['scr','Screening no.','t'],
+['i1','Inclusion: CRS confirmed per EPOS 2020 (≥12 weeks symptoms with endoscopic and/or CT evidence)','r',YN],
+['i2','Inclusion: Age 18–65 years','r',YN],['i3','Inclusion: Planned for FESS','r',YN],
+['i4','Inclusion: Written informed consent signed','r',YN],
+['x1','Exclusion: Cystic fibrosis','r',YN],['x2','Exclusion: Primary ciliary dyskinesia','r',YN],
+['x3','Exclusion: Systemic vasculitis','r',YN],['x4','Exclusion: Immunodeficiency disorder','r',YN],
+['x5','Exclusion: Sinonasal malignancy','r',YN],
+['x6','Exclusion: Antibiotic use within 4 weeks before enrolment','r',YN],
+['x7','Exclusion: Systemic corticosteroid use within 4 weeks before enrolment','r',YN],
+['dc','Date of consent','d'],['elig','Eligible','r',YN],['enr','Enrolled','r',YN],['nr','If not enrolled, reason','t']]],
+['B','History',[
+['age','Age (years)','n'],['sex','Sex','r','Female;Male;Other'],['res','Residence (district / state)','t'],['occ','Occupation','t'],
+['smk','Smoking','r','Never;Former;Current'],['slt','Smokeless tobacco','r','No;Yes'],
+['oe','Occupational exposure','c','None;Dust;Chemicals / fumes;Other'],['oeo','Other exposure','t'],
+['dur','Duration of symptoms (months)','n'],
+['sym','Symptoms present','c','Nasal blockage;Nasal discharge (anterior / post-nasal);Facial pain / pressure;Reduced or lost smell;Sneezing / itching;Headache;Cough;Ear fullness'],
+['ae','Acute exacerbations in past 12 months (no.)','n'],['abx','Antibiotic courses in past 12 months','n'],
+['asth','Asthma','r',YN],['aerd','Aspirin / NSAID sensitivity (AERD)','r',YN],['ar','Allergic rhinitis / atopy','r',YN],
+['ad','Atopic dermatitis','r',YN],['dm','Diabetes mellitus','r',YN],['gerd','GERD','r',YN],
+['fh','Family history (CRS / asthma / atopy)','r',YN],['ps','Prior sinonasal surgery','r','No;Yes'],
+['psn','No. of surgeries','n'],['psd','Date of last surgery','d'],['oi','Other illness / allergy','t'],
+['med','B4. Treatment before surgery (last 4 weeks)','g',['Intranasal corticosteroid','Saline irrigation','Oral antihistamine','Montelukast','Biologic (e.g. dupilumab, omalizumab)','Other (decongestant, herbal, etc.)'],[['u','Used?','r',YN],['d','Drug / dose / duration / last use','t']]],
+['ssd','Last systemic steroid course (date; must be >4 weeks ago)','d'],['ssn','Systemic steroid','c','Never'],
+['abd','Last antibiotic course (date; must be >4 weeks ago)','d'],['abn','Antibiotic','c','Never'],
+['snd','SNOT-22: date administered','d'],['snl','SNOT-22: language version','t'],['sna','SNOT-22: administered','r','Self-completed;Interviewer-assisted'],
+['sn','SNOT-22 (0 = no problem … 5 = as bad as it can be)','g',SN,[['v','Score','s','0;1;2;3;4;5']]],
+['snT','SNOT-22 total (0–110)','S','^sn_\\d+_v$'],
+['vas','VAS (0 = not troublesome … 10 = worst thinkable)','g',['Overall rhinosinusitis symptoms','Nasal blockage','Nasal / post-nasal discharge','Facial pain / pressure','Reduced sense of smell'],[['v','Score 0–10','n']]],
+['vsev','Overall severity category','r','Mild;Moderate;Severe']]],
+['C','Examination',[
+['ced','Date of examination','d'],['ce','Endoscope','r','0°;30°;70°'],['gen','General / systemic exam: relevant findings','t'],
+['sep','Nasal septum','r','Central;Deviated R;Deviated L'],['it','Inferior turbinates','r','Normal;Hypertrophic'],
+['cb','Concha bullosa','r','None;Right;Left'],['np','Nasal polyps','r','Absent;Right;Left;Both'],['ph','CRS phenotype','r','CRSwNP;CRSsNP'],
+['of','Other findings (eosinophilic mucin / fungal debris / purulence / other)','t'],
+['lk','Lund–Kennedy score (pre-operative). Polyps 0 none, 1 middle meatus, 2 beyond · Oedema 0 absent, 1 mild, 2 severe · Discharge 0 none, 1 clear, 2 thick/purulent','g',['Polyps','Oedema','Discharge'],LR],
+['lkR','Right side total (0–6)','S','^lk_\\d_R$'],['lkL','Left side total (0–6)','S','^lk_\\d_L$'],['lkT','Lund–Kennedy total (0–12)','S','^lk[RL]$']]],
+['D','Pre-operative investigations',[
+['ctd','CT date','d'],['ctr','CT reviewed by','t'],
+['lm','Lund–Mackay score (sinus 0 / 1 / 2; OMC 0 or 2)','g',['Maxillary','Anterior ethmoid','Posterior ethmoid','Sphenoid','Frontal','OMC'],LR.map(x=>x.slice())],
+['lmR','Right side total (0–12)','S','^lm_\\d_R$'],['lmL','Left side total (0–12)','S','^lm_\\d_L$'],['lmT','Lund–Mackay total (0–24)','S','^lm[RL]$'],
+['ctf','Other CT findings','c','Osteitis;Bony erosion;Septal deviation;Concha bullosa;Other'],
+['hb','Haemoglobin (g/dL)','n'],['tlc','Total leucocyte count (/µL)','n'],['eop','Eosinophils (%)','n'],['aec','Absolute eosinophil count (/µL)','n'],
+['ige','Total serum IgE (IU/mL)','n'],['alg','Allergy test (SPT / specific IgE)','r','ND;Done'],['algr','Allergy test result','t']]],
+['E','Intra-operative',[
+['fd','Date of FESS','d'],['sur','Surgeon','t'],['an','Anaesthesia','r','General;Local with sedation'],['comp','Complications','r',NO],['compd','Complication details','t'],
+['proc','Procedure','c','Uncinectomy;Maxillary antrostomy;Anterior ethmoidectomy;Posterior ethmoidectomy;Sphenoidotomy;Frontal sinusotomy;Septoplasty;Turbinate surgery;Other'],
+['iof','Intra-op findings (polyps / mucus / purulence / fungal debris)','t'],
+['ts','E2. Tissue collected','g',['Nasal polyp (if present)','Uncinate process mucosa','Diseased sinus mucosa'],[['c','Collected','r','Y;N'],['s','Side','r','R;L'],['h','Histopathology ID (formalin)','t'],['b','Biomarker portion ID / weight (mg)','t']]],
+['tsn','Diseased sinus sampled','t'],['tex','Time of excision','tm'],['tst','Time stored / processed','tm'],
+['trn','Transport','r','On ice;Dry ice;Immediate'],['sto','Storage','r','−80 °C;Other'],['pool','Composite (pooled) sample ID','t'],
+['mic','Microbiology specimen','r','Not collected;Tissue;Swab'],['micid','Microbiology specimen ID','t'],['dev','Deviation / insufficient tissue','r',NO],['devd','Deviation details','t']]],
+['F','Post-operative: specimen analysis',[
+['pth','Pathologist','t'],['rep','Report ID / date','t'],
+['hi','Histology cells per HPF (H&E ×400, 10 fields)','g',['Eosinophils','Neutrophils','Lymphocytes','Plasma cells'],HC],
+['endo','Endotype by tissue eosinophils','r','Eosinophilic CRS (mean ≥10/HPF);Non-eosinophilic CRS (mean <10/HPF);Not classifiable'],
+['rem','Tissue remodelling','g',['Tissue oedema','Basement membrane thickening','Goblet cell hyperplasia','Fibrosis','Biofilm on histology'],[['v','Finding','r','Absent;Present;Not assessable']]],
+['bm','F2. Composite tissue biomarkers (record <LLOQ / >ULOQ as reported; never zero)','g',['IL-5 (Type 2)','ECP (Type 2)','Total IgE (Type 2)','IL-17A (Type 17)','IL-8 (Type 17)','MPO (Type 17)','IFN-γ (Type 1)','TGF-β1 (Remodelling)','S. aureus enterotoxin-specific IgE','Total protein of homogenate'],[['r','Result','t'],['u','Unit','t'],['l','Kit lot','t'],['d','Assay date','d']]],
+['iso','F3. Isolate obtained','r','No growth;Yes'],['iid','Isolate ID','t'],['org','Organism','t'],['vit','VITEK-2 ID / probability','t'],
+['stor','Stored at −80 °C (BHI + 15% glycerol)','r',YN],['oth','Other isolates','r',NO],['othn','Other isolates: no.','n'],
+['pcr','Biofilm gene PCR','g',['S. aureus / CoNS (icaA, icaD)','K. pneumoniae (mrkD, fimH)','P. aeruginosa (algD, lasI)','E. coli (fimH, csgA)'],[['a','Gene 1','r','+;−;ND'],['b','Gene 2','r','+;−;ND']]],
+['sg','Sanger / BLAST','r','ND;Confirmed'],['gb','GenBank accession','t'],['ngs','NGS (representative)','r','No;Yes'],['ngsd','NGS details','t'],
+['od','Crystal Violet assay OD570 (mean)','n'],['odc','Cut-off OD (ODc)','n'],['bio','Biofilm strength','r','Non;Weak;Moderate;Strong'],
+['atcc','ATCC control (QC)','r','Pass;Fail;ND'],['cm','Comments','t']]],
+['G','Data completion and close-out',[
+['miss','Missing data / reason','x'],['pd','Protocol deviation / adverse event','r',NO],['pdd','Deviation / AE details','t'],
+['svd','Source documents verified','r',YN],['cby','CRF completed by','t'],['cdt','Completed on','d'],['rby','Reviewed by (PI / co-I)','t'],['rdt','Reviewed on','d']]]
+];
+
+// ---- Fields not counted in completeness (conditional/optional). GC: for grids, only these column keys count ([] = skip grid).
+const OPT=new Set(['nr','oeo','psn','psd','oi','compd','devd','othn','ngsd','pdd','algr','gb','miss','tsn','ssn','abn','ssd','abd','ctf','micid']),GC={med:['u'],ts:['c'],pcr:[]};
+// ---- Milestones: ordered pipeline stages; each is [label, row=>boolean]. Drives stage bar and per-site progress.
+const MS=[['Registered & consented',d=>d.i4=='Yes'&&has(d.dc)],['Enrolled',d=>d.enr=='Yes'],
+['Clinical scores (SNOT, VAS, LK, LM)',d=>has(d.snT)&&Object.keys(d).some(k=>/^vas_/.test(k)&&has(d[k]))&&has(d.lkT)&&has(d.lmT)],
+['Surgery & tissue collected',d=>has(d.fd)&&Object.keys(d).some(k=>/^ts_\d_c$/.test(k)&&d[k]=='Y')],
+['Histopathology reported',d=>has(d.hi_0_m)&&has(d.endo)],
+['Biomarkers (ELISA)',d=>[0,1,2,3,4,5,6,7,8].every(i=>has(d[`bm_${i}_r`]))],
+['Microbiology / biofilm',d=>d.iso=='No growth'||(d.iso=='Yes'&&has(d.bio))],['CRF verified',d=>d.svd=='Yes']];
+
+// ---- Extra line on each site progress card (e.g. attrition / failure tracking). Return plain text.
+const SITEEXTRA=rows=>{const h=rows.filter(r=>has(r.hi_0_m)),nc=rows.filter(r=>r.endo&&r.endo.startsWith('Not classifiable')).length;return `Not classifiable (tissue): ${nc}${h.length?` of ${h.length} read (${Math.round(nc/h.length*100)}%; planned attrition allowance 20%)`:''}.`};
+// ---- One-line dashboard summary.
+const SUMMARY=R=>`${R.length} registered · ${R.filter(r=>r.enr=='Yes').length} enrolled · ${R.filter(r=>+r.snT>0).length} with SNOT-22 · ${R.filter(r=>r.hi_0_m!==''&&r.hi_0_m!=null).length} with histology. Aggregate, de-identified view.`;
+// ---- Dashboard charts. Helpers: bars stack hist box scat grp num; return array of chart HTML.
+const CHARTS=R0=>{const R=R0.map(r=>({...r,endoS:(r.endo||'').split(' (')[0]})),
+ bc=(k,o)=>o.map(x=>[x,R.filter(r=>r[k]==x).length]),PH=['CRSwNP','CRSsNP'],
+ yn=(k,l)=>{const a=R.filter(r=>r[k]=='Yes'||r[k]=='No').length,y=R.filter(r=>r[k]=='Yes').length;return[l,y,`${y}/${a}`+(a?` (${Math.round(y/a*100)}%)`:'')]},
+ sym=L(FORM.find(s=>s[0]=='B')[2].find(i=>i[0]=='sym')[3]),pts={};
+ R.forEach(r=>{if(num([r.lmT,r.snT]).length==2)(pts[r.ph||'Unspecified']=pts[r.ph||'Unspecified']||[]).push([+r.lmT,+r.snT])});
+ return [
+  bars('Patients by site',SITES.map(s=>[s,R.filter(r=>r.site==s).length])),
+  stack('CRS phenotype by site',SITES,Object.fromEntries(PH.map(p=>[p,SITES.map(s=>R.filter(r=>r.site==s&&r.ph==p).length)]))),
+  hist('Age (years)',R.map(r=>r.age),10),
+  bars('Sex',bc('sex',['Female','Male','Other'])),
+  bars('Endotype by tissue eosinophils',bc('endoS',['Eosinophilic CRS','Non-eosinophilic CRS','Not classifiable'])),
+  hist('Mean tissue eosinophils per HPF',R.map(r=>r.hi_0_m),5),
+  box('SNOT-22 total by phenotype',grp(R,'ph',r=>r.snT)),
+  box('Lund–Mackay total by phenotype',grp(R,'ph',r=>r.lmT)),
+  scat('Lund–Mackay vs SNOT-22',pts,'Lund–Mackay','SNOT-22'),
+  box('Blood eosinophils (/µL) by endotype',grp(R,'endoS',r=>r.aec)),
+  bars('Comorbidities (Yes / answered)',[yn('asth','Asthma'),yn('aerd','AERD'),yn('ar','Allergic rhinitis'),yn('ad','Atopic dermatitis'),yn('dm','Diabetes'),yn('gerd','GERD'),yn('fh','Family history')]),
+  bars('Presenting symptoms',sym.map(s=>[s,R.filter(r=>(r.sym||[]).includes(s)).length])),
+  bars('Biofilm strength (crystal violet)',bc('bio',['Non','Weak','Moderate','Strong']))
+ ]};
+
+// ---- Optional HINTS(D): {fieldKey: 'text'} shown under a field as a non-binding suggestion (never overwrites entries).
+const HINTS=D=>{const H={},I=['i1','i2','i3','i4'],X=['x1','x2','x3','x4','x5','x6','x7'];
+ const bad=I.some(k=>D[k]=='No')||X.some(k=>D[k]=='Yes'),all=I.every(k=>D[k]=='Yes')&&X.every(k=>D[k]=='No');
+ if(bad)H.elig='Suggested: Not eligible (an inclusion is No or an exclusion is Yes)';else if(all)H.elig='Suggested: Eligible (all inclusion Yes, all exclusion No)';
+ const m=parseFloat(D.hi_0_m);if(!isNaN(m))H.endo=m>=10?`Suggested: Eosinophilic CRS (mean ${m} ≥10/HPF)`:`Suggested: Non-eosinophilic CRS (mean ${m} <10/HPF)`;
+ return H};
+
+const SITES=Object.keys(STUDY.sites),TARGET=STUDY.target;
+const LB={};FORM.forEach(([,,it])=>it.forEach(i=>{if(i[2]=='g')i[3].forEach((r,a)=>i[4].forEach(c=>LB[`${i[0]}_${a}_${c[0]}`]=`${i[1].split(' (')[0]}: ${r} / ${c[1]}`));else LB[i[0]]=i[1]}));
+const lab=k=>LB[k]||k;
+
+let S=JSON.parse(sessionStorage.getItem('s')||'null'),P,D={},BASE,dirty=0,ROWS=[];
+async function api(a,o={}){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({a,token:S&&S.token,...o})}),j=await r.json();
+  if(j.error){if(/expired/i.test(j.error))logout();throw new Error(j.error)}return j}
+function show(n){[1,2,3,4,5].forEach(i=>$('#v'+i).hidden=i!=n);$('#out').hidden=n==1;$('#who').textContent=S?`${S.me.u} (${S.me.site})`:''}
+function toast(m,bad){const t=$('#t');t.textContent=m;t.className='toast on'+(bad?' bad':'');setTimeout(()=>t.className='toast',3200)}
+function logout(){S=null;dirty=0;sessionStorage.clear();show(1)}
+
+function inp(k,t,o){const v=D[k]??'';
+ if(t=='r')return`<span class="rg">${L(o).map(x=>`<label><input type="radio" name="${k}" data-k="${k}" value="${x}" ${v==x?'checked':''}>${x}</label>`).join('')}</span>`;
+ if(t=='c')return`<span class="rg">${L(o).map(x=>`<label><input type="checkbox" data-k="${k}" value="${x}" ${(v||[]).includes(x)?'checked':''}>${x}</label>`).join('')}</span>`;
+ if(t=='s')return`<select data-k="${k}"><option></option>${L(o).map(x=>`<option ${v==x?'selected':''}>${x}</option>`).join('')}</select>`;
+ if(t=='x')return`<textarea data-k="${k}" rows="2">${esc(v)}</textarea>`;
+ if(t=='S'||t=='M')return`<input readonly data-k="${k}" data-s="${o}" ${t=='M'?'data-m="1"':''}>`;
+ return`<input data-k="${k}" type="${{n:'number',d:'date',tm:'time'}[t]||'text'}" ${t=='n'?'step="any"':''} value="${esc(v)}">`}
+function grid(k,rows,cols){return`<div class="sc"><table><tr><th></th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${rows.map((r,i)=>`<tr><td>${r}</td>${cols.map(c=>`<td>${inp(`${k}_${i}_${c[0]}`,c[2],c[2]=='M'?`^${k}_${i}_c\\d+$`:c[3])}</td>`).join('')}</tr>`).join('')}</table></div>`}
+function render(){$('#root').innerHTML=FORM.map(([id,t,it])=>`<details ${id=='A'?'open':''}><summary>${id}. ${t}</summary>${it.map(i=>i[2]=='g'?`<div class="f"><span class="l">${i[1]}</span>${grid(i[0],i[3],i[4])}</div>`:`<div class="f"><label class="l">${i[1]}</label>${inp(i[0],i[2],i[3])}<small class="l" data-h="${i[0]}"></small></div>`).join('')}</details>`).join('');calc()}
+function calc(){document.querySelectorAll('[data-s]').forEach(el=>{const k=el.dataset.k,r=new RegExp(el.dataset.s);
+ const v=Object.keys(D).filter(x=>r.test(x)&&x!=k&&D[x]!==''&&D[x]!=null&&!isNaN(D[x])).map(x=>+D[x]),s=v.reduce((a,b)=>a+b,0);
+ D[k]=v.length?(el.dataset.m?+(s/v.length).toFixed(2):s):'';el.value=D[k]});upd()}
+
+const root=$('#root');
+root.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k||t.readOnly)return;
+ D[k]=t.type=='checkbox'?[...root.querySelectorAll(`input[data-k="${k}"]:checked`)].map(x=>x.value):t.value;dirty=1;calc()});
+root.addEventListener('pointerdown',e=>{const i=e.target.closest('label')?.querySelector('input')||e.target;if(i.type=='radio')i._p=i.checked},true);
+root.addEventListener('click',e=>{const t=e.target;if(t.type=='radio'&&t._p){t.checked=false;D[t.dataset.k]='';dirty=1;calc()}if(t.type=='radio')t._p=0});
+
+async function doLogin(){try{$('#e').textContent='';S=await api('login',{u:$('#u').value.trim(),p:$('#p').value});sessionStorage.setItem('s',JSON.stringify(S));$('#p').value='';home(1)}catch(x){$('#e').textContent=x.message}}
+async function home(force){if(!force&&dirty&&!confirm('Discard unsaved changes?'))return;dirty=0;show(2);
+ $('#pf').innerHTML='<option value="">All patients</option><option value="inc">CRF incomplete</option>'+MS.map((m,i)=>i>1?`<option value="${i}">Pending: ${m[0].split(' (')[0]}</option>`:'').join('');const a=S.me.role=='admin';$('#db').hidden=!(a||S.me.role=='pi');$('#site').hidden=!a;$('#site').innerHTML=SITES.map(s=>`<option>${s}</option>`).join('');
+ try{ROWS=(await api('list')).rows;draw()}catch(x){toast(x.message,1)}}
+function draw(){const q=$('#q').value.toLowerCase();
+ $('#tb').innerHTML=ROWS.filter(r=>(r.uid+r.cr+r.site).toLowerCase().includes(q)&&(!$('#pf').value||($('#pf').value=='inc'?prog(r.d).n<prog(r.d).tot:!MS[$('#pf').value][1](r.d||{})))).map(r=>{const p=prog(r.d),k=stage(r.d),pc=Math.round(p.n/p.tot*100);
+  return`<tr data-u="${r.uid}"><td><b>${r.uid}</b></td><td>${esc(r.cr)}</td><td>${r.site}</td><td><div class="pb" style="grid-template-columns:1fr 38px"><i style="--w:${pc}%"></i><b>${pc}%</b></div></td><td>${k}/${MS.length} ${k?MS[k-1][0].split(' (')[0]:'New'}</td><td>${(r.at||'').slice(0,16).replace('T',' ')} ${esc(r.by)}</td></tr>`}).join('')||'<tr><td colspan="6">No patients found. Register one above.</td></tr>'}
+async function reg(){try{const r=await api('create',{cr:$('#cr').value,site:$('#site').value,consent:$('#cons').checked,cdate:$('#cdt').value});$('#cr').value='';$('#cons').checked=false;$('#reg').disabled=true;if(r.existing)toast('Already registered. Opened existing record.');await openP(r.uid)}catch(x){toast(x.message,1)}}
+async function openP(uid){try{P=await api('get',{uid});D=P.data;BASE=P.at;dirty=0;AF=0;$('#ss').textContent='';$('#id').innerHTML=`<b>Study ID ${P.uid}</b> · ${P.site} · CR ${esc(P.cr)}`;$('#hist').hidden=true;render();hist();show(3);scrollTo(0,0)}catch(x){toast(x.message,1)}}
+function hist(){$('#lg').innerHTML='<tr><th>When (UTC)</th><th>Who</th><th>Field</th><th>Was</th><th>Now</th></tr>'+P.log.slice().reverse().map(x=>`<tr><td>${x[0].slice(0,16).replace('T',' ')}</td><td>${esc(x[2])}</td><td>${esc(lab(x[3]))}</td><td>${esc(x[4])}</td><td>${esc(x[5])}</td></tr>`).join('')}
+let busy=0,AF=0;
+async function save(auto){if(busy||!P)return;if(auto&&(!dirty||AF))return;busy=1;if(!auto)AF=0;const snap=JSON.stringify(D),ss=$('#ss');
+ try{const r=await api('save',{uid:P.uid,data:JSON.parse(snap),base:BASE});dirty=JSON.stringify(D)!==snap?1:0;const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  ss.textContent=(auto?'Autosaved ':'Saved ')+t+(dirty?' · more changes pending':'');if(!auto)toast(r.n?`Saved. ${r.n} change(s) logged.`:'No changes to save.');
+  P=await api('get',{uid:P.uid});BASE=P.at;hist()}
+ catch(x){AF=1;ss.textContent='Not saved: '+x.message;if(!auto)toast(x.message,1)}finally{busy=0}}
+setInterval(()=>{if(dirty&&!$('#v3').hidden){$('#ss').textContent='Unsaved changes…';save(1)}},15000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty&&!$('#v3').hidden)save(1)});
+async function exp(){try{const r=(await api('export')).rows,ks=[...new Set(r.flatMap(Object.keys))],q=v=>'"'+String(Array.isArray(v)?v.join('; '):v??'').replace(/"/g,'""')+'"';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[ks.join(',')].concat(r.map(o=>ks.map(k=>q(o[k])).join(','))).join('\n')],{type:'text/csv'}));a.download='crf_export.csv';a.click()}catch(x){toast(x.message,1)}}
+
+// ---------- dashboard (dependency-free SVG charts) ----------
+const COL=['#24408e','#d1661f','#2a8f6a','#8a5cc2'],NA='<p class="l">No data yet</p>',cd=(t,b)=>`<div class="cd"><h4>${t}</h4>${b}</div>`;
+const tx=(x,y,s,a='start',z=11)=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}" fill="currentColor">${esc(s)}</text>`;
+const num=v=>v.filter(x=>x!==''&&x!=null&&!isNaN(x)).map(Number);
+const qt=(a,p)=>{const i=(a.length-1)*p,f=Math.floor(i);return a[f]+(a[Math.min(f+1,a.length-1)]-a[f])*(i-f)};
+const grp=(R,k,f)=>{const o={};R.forEach(r=>{(o[r[k]||'Unspecified']=o[r[k]||'Unspecified']||[]).push(f(r))});return o};
+const legend=(ks,y)=>ks.map((n,j)=>`<rect x="${10+j*100}" y="${y}" width="9" height="9" fill="${COL[j]}"/>`+tx(23+j*100,y+9,n)).join('');
+// categorical counts -> horizontal bars
+function bars(t,p){if(!p.some(x=>x[1]))return cd(t,NA);const m=Math.max(...p.map(x=>x[1]));
+ return cd(t,`<svg viewBox="0 0 320 ${p.length*24+4}">${p.map((x,i)=>{const w=x[1]/m*140;return tx(0,i*24+16,x[0].slice(0,20))+`<rect x="125" y="${i*24+4}" width="${w}" height="16" rx="3" fill="${COL[0]}"/>`+tx(129+w,i*24+16,x[2]||x[1])}).join('')}</svg>`)}
+// category x category -> stacked columns
+function stack(t,cats,ser){const nm=Object.keys(ser),tot=cats.map((_,i)=>nm.reduce((a,n)=>a+ser[n][i],0)),m=Math.max(...tot);if(!m)return cd(t,NA);const w=300/cats.length;let s='<svg viewBox="0 0 320 195">';
+ cats.forEach((c,i)=>{let y=150;nm.forEach((n,j)=>{const h=ser[n][i]/m*125;y-=h;s+=`<rect x="${10+i*w+w*.15}" y="${y}" width="${w*.7}" height="${h}" fill="${COL[j]}"/>`});s+=tx(10+i*w+w/2,164,c,'middle')+tx(10+i*w+w/2,y-4,tot[i],'middle')});
+ return cd(t,s+legend(nm,176)+'</svg>')}
+// continuous -> histogram
+function hist(t,v,bw){v=num(v);if(!v.length)return cd(t,NA);const lo=Math.floor(Math.min(...v)/bw)*bw,n=Math.floor((Math.max(...v)-lo)/bw)+1,c=Array(n).fill(0);v.forEach(x=>c[Math.floor((x-lo)/bw)]++);const m=Math.max(...c),w=300/n;
+ return cd(`${t} (n=${v.length})`,`<svg viewBox="0 0 320 170">${c.map((k,i)=>`<rect x="${10+i*w+1}" y="${140-k/m*120}" width="${w-2}" height="${k/m*120}" fill="${COL[0]}"/>`+(n<14||i%2==0?tx(10+i*w+w/2,156,lo+i*bw,'middle',10):'')+(k?tx(10+i*w+w/2,136-k/m*120,k,'middle',10):'')).join('')}</svg>`)}
+// continuous grouped by category -> box plot with points
+function box(t,g){const ks=Object.keys(g).filter(k=>num(g[k]).length);if(!ks.length)return cd(t,NA);const mx=Math.max(...ks.flatMap(k=>num(g[k])),1),Y=v=>140-v/mx*115,w=300/ks.length;
+ let s='<svg viewBox="0 0 320 185"><line x1="10" x2="310" y1="140" y2="140" stroke="currentColor" opacity=".3"/>'+tx(2,26,mx,'start',10)+tx(2,138,0,'start',10);
+ ks.forEach((k,i)=>{const a=num(g[k]).sort((x,y)=>x-y),cx=10+i*w+w/2,bw=Math.min(w*.5,60),co=COL[i%4];
+  s+=`<line x1="${cx}" x2="${cx}" y1="${Y(a[0])}" y2="${Y(a[a.length-1])}" stroke="currentColor"/><rect x="${cx-bw/2}" y="${Y(qt(a,.75))}" width="${bw}" height="${Math.max(1,Y(qt(a,.25))-Y(qt(a,.75)))}" fill="${co}" fill-opacity=".3" stroke="${co}"/><line x1="${cx-bw/2}" x2="${cx+bw/2}" y1="${Y(qt(a,.5))}" y2="${Y(qt(a,.5))}" stroke="currentColor" stroke-width="2"/>`+a.map((v,j)=>`<circle cx="${cx+((j*37)%20-10)}" cy="${Y(v)}" r="2.5" fill="${co}"/>`).join('')+tx(cx,156,k.slice(0,16),'middle')+tx(cx,170,`n=${a.length}, median ${+qt(a,.5).toFixed(1)}`,'middle',10)});
+ return cd(t,s+'</svg>')}
+// continuous x continuous, coloured by category -> scatter
+function scat(t,g,xl,yl){const ks=Object.keys(g);if(!ks.length)return cd(t,NA);const p=ks.flatMap(k=>g[k]),mx=Math.max(...p.map(a=>a[0]),1),my=Math.max(...p.map(a=>a[1]),1);
+ let s='<svg viewBox="0 0 320 195"><path d="M30 10V150H310" fill="none" stroke="currentColor" opacity=".4"/>'+tx(28,20,my,'end',10)+tx(28,150,0,'end',10)+tx(310,163,mx,'end',10)+tx(170,163,xl,'middle',10)+tx(34,10,yl,'start',10);
+ ks.forEach((k,j)=>g[k].forEach(a=>s+=`<circle cx="${30+a[0]/mx*275}" cy="${150-a[1]/my*135}" r="4" fill="${COL[j]}" fill-opacity=".7"/>`));
+ return cd(t,s+legend(ks,176)+'</svg>')}
+
+let DR=[];
+async function dash(){show(4);$('#df').innerHTML='<option value="">All sites</option>'+SITES.map(s=>`<option>${s}</option>`).join('');try{DR=(await api('dash')).rows;drawD()}catch(x){toast(x.message,1)}}
+function drawD(){const f=$('#df').value,R=DR.filter(r=>!f||r.site==f);$('#dsum').textContent=SUMMARY(R);$('#dg').innerHTML=CHARTS(R).join('')}
+$('#db').onclick=dash;$('#b4').onclick=()=>home(1);$('#df').onchange=drawD;
+const chk=()=>$('#reg').disabled=!($('#cons').checked&&$('#cdt').value);$('#cons').onchange=chk;$('#cdt').oninput=chk;
+
+// ---------- progress ----------
+const has=v=>Array.isArray(v)?v.length>0:v!==''&&v!=null&&v!==undefined;
+function prog(d){d=d||{};let N=0,T=0;const sec=FORM.map(([id,t,it])=>{let n=0,tot=0;it.forEach(i=>{const k=i[0];
+ if(i[2]=='g'){i[3].forEach((_,a)=>i[4].forEach(c=>{if(c[2]=='M'||(GC[k]&&!GC[k].includes(c[0])))return;tot++;if(has(d[`${k}_${a}_${c[0]}`]))n++}))}
+ else if(i[2]!='S'&&i[2]!='M'&&!OPT.has(k)){tot++;if(has(d[k]))n++}});N+=n;T+=tot;return{id,t,n,tot}});return{sec,n:N,tot:T}}
+function stage(d){let k=0;while(k<MS.length&&MS[k][1](d||{}))k++;return k}
+const bar=(l,n,tot,txt)=>`<div class="pb"><span>${l}</span><i style="--w:${Math.min(100,tot?n/tot*100:0)}%"></i><b>${txt??n}</b></div>`;
+function upd(){if(!P)return;const HT=typeof HINTS=='function'?HINTS(D):{};document.querySelectorAll('[data-h]').forEach(e=>e.textContent=HT[e.dataset.h]||'');const p=prog(D),pc=Math.round(p.n/p.tot*100);
+ $('#fp').innerHTML=`<div class="pb" style="grid-template-columns:120px 1fr 90px"><span>CRF completeness</span><i style="--w:${pc}%"></i><b>${pc}% (${p.n}/${p.tot})</b></div><div class="pb" style="grid-template-columns:120px 1fr 90px"><span>Study stage</span><i style="--w:${stage(D)/MS.length*100}%"></i><b>${stage(D)}/${MS.length}</b></div>`;
+ document.querySelectorAll('#root summary').forEach((s,i)=>{const x=p.sec[i];if(x)s.innerHTML=`${x.id}. ${x.t} <small class="l" style="display:inline">${x.n}/${x.tot}${x.n==x.tot?' ✓':''}</small>`})}
+function line(t,ser,mo){const ks=Object.keys(ser),X=m=>30+m/mo*275,Y=v=>150-v/TARGET*135;
+ let s='<svg viewBox="0 0 320 200"><path d="M30 10V150H310" fill="none" stroke="currentColor" opacity=".4"/>'+tx(28,20,TARGET,'end',10)+tx(28,150,0,'end',10)+tx(30,163,'M0','start',10)+tx(310,163,'M'+mo,'end',10)+`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(STUDY.months)}" y2="${Y(TARGET)}" stroke="currentColor" stroke-dasharray="4 3" opacity=".6"/>`;
+ ks.forEach((k,j)=>s+=`<polyline fill="none" stroke="${COL[j]}" stroke-width="2" points="${ser[k].map((v,m)=>X(m)+','+Y(Math.min(v,TARGET))).join(' ')}"/>`);
+ return cd(t,s+legend(ks,172)+tx(10,196,`Dashed = target pace (${TARGET} per site over ${STUDY.months} months). M0 = first registration.`,'start',9)+'</svg>')}
+async function progress(){show(5);try{const A=S.me.role=='admin'||S.me.role=='pi',R=A?(await api('dash')).rows:(await api('list')).rows.map(r=>({uid:r.uid,site:r.site,ct:r.ct,...r.d}));
+ const sites=A?SITES:[S.me.site],mi=x=>+x.slice(0,4)*12+ +x.slice(5,7),cts=R.map(r=>r.ct).filter(Boolean).sort(),m0=cts.length?mi(cts[0]):0,now=new Date(),nm=Math.max(0,now.getFullYear()*12+now.getMonth()+1-m0),mo=Math.max(24,nm);
+ const site=(name,rows,tg)=>{const ps=rows.map(r=>prog(r)),av=ps.length?Math.round(ps.reduce((a,p)=>a+p.n/p.tot,0)/ps.length*100):0;
+  return cd(`${name}: ${rows.filter(r=>r.enr=='Yes').length} / ${tg} enrolled`,MS.map(([l,f])=>bar(l,rows.filter(f).length,tg)).join('')+bar('Avg CRF completeness',av,100,av+'%')+`<p class="l" style="margin:6px 0 0">Registered ${rows.length}. ${SITEEXTRA(rows)}</p>`)};
+ const ser=Object.fromEntries(sites.map(s=>[s,[...Array(nm+1).keys()].map(m=>R.filter(r=>r.site==s&&r.ct&&mi(r.ct)-m0<=m).length)]));
+ $('#pg').innerHTML=(A?site('All sites',R,TARGET*4):'')+sites.map(s=>site(s,R.filter(r=>r.site==s),TARGET)).join('')+line('Cumulative registrations by month',ser,mo)}catch(x){toast(x.message,1)}}
+$('#pgb').onclick=progress;$('#b5').onclick=()=>home(1);
+
+$('#go').onclick=doLogin;$('#p').onkeydown=e=>e.key=='Enter'&&doLogin();$('#out').onclick=logout;
+$('#reg').onclick=reg;$('#q').oninput=draw;$('#pf').onchange=draw;$('#ex').onclick=exp;$('#sv').onclick=()=>save(0);$('#bk').onclick=()=>home();
+$('#hb').onclick=()=>$('#hist').hidden=!$('#hist').hidden;
+$('#tb').onclick=e=>{const r=e.target.closest('tr');if(r&&r.dataset.u)openP(r.dataset.u)};
+onbeforeunload=e=>{if(dirty)e.preventDefault()};
+document.title=STUDY.title;$('#ttl').textContent=STUDY.title;
+S?home(1):show(1);
+</script></body></html>
