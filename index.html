@@ -235,13 +235,13 @@ function draw(){const q=$('#q').value.toLowerCase();
  $('#tb').innerHTML=ROWS.filter(r=>(r.uid+r.cr+r.site).toLowerCase().includes(q)&&(!$('#pf').value||($('#pf').value=='inc'?prog(r.d).n<prog(r.d).tot:!MS[$('#pf').value][1](r.d||{})))).map(r=>{const p=prog(r.d),k=stage(r.d),pc=Math.round(p.n/p.tot*100);
   return`<tr data-u="${r.uid}"><td><b>${r.uid}</b></td><td>${esc(r.cr)}</td><td>${r.site}</td><td><div class="pb" style="grid-template-columns:1fr 38px"><i style="--w:${pc}%"></i><b>${pc}%</b></div></td><td>${k}/${MS.length} ${k?MS[k-1][0].split(' (')[0]:'New'}</td><td>${(r.at||'').slice(0,16).replace('T',' ')} ${esc(r.by)}</td></tr>`}).join('')||'<tr><td colspan="6">No patients found. Register one above.</td></tr>'}
 async function reg(){try{const r=await api('create',{cr:$('#cr').value,site:$('#site').value,consent:$('#cons').checked,cdate:$('#cdt').value});$('#cr').value='';$('#cons').checked=false;$('#reg').disabled=true;if(r.existing)toast('Already registered. Opened existing record.');await openP(r.uid)}catch(x){toast(x.message,1)}}
-async function openP(uid){try{P=await api('get',{uid});D=P.data;BASE=P.at;dirty=0;AF=0;$('#ss').textContent='';$('#id').innerHTML=`<b>Study ID ${P.uid}</b> · ${P.site} · CR ${esc(P.cr)}`;$('#hist').hidden=true;render();hist();show(3);scrollTo(0,0)}catch(x){toast(x.message,1)}}
-function hist(){$('#lg').innerHTML='<tr><th>When (UTC)</th><th>Who</th><th>Field</th><th>Was</th><th>Now</th></tr>'+P.log.slice().reverse().map(x=>`<tr><td>${x[0].slice(0,16).replace('T',' ')}</td><td>${esc(x[2])}</td><td>${esc(lab(x[3]))}</td><td>${esc(x[4])}</td><td>${esc(x[5])}</td></tr>`).join('')}
+async function openP(uid){try{P=await api('get',{uid});D=P.data;BASE=P.at;dirty=0;AF=0;$('#ss').textContent='';$('#id').innerHTML=`<b>Study ID ${P.uid}</b> · ${P.site} · CR ${esc(P.cr)}`;$('#hist').hidden=true;render();histLog();show(3);scrollTo(0,0)}catch(x){toast(x.message,1)}}
+function histLog(){$('#lg').innerHTML='<tr><th>When (UTC)</th><th>Who</th><th>Field</th><th>Was</th><th>Now</th></tr>'+P.log.slice().reverse().map(x=>`<tr><td>${x[0].slice(0,16).replace('T',' ')}</td><td>${esc(x[2])}</td><td>${esc(lab(x[3]))}</td><td>${esc(x[4])}</td><td>${esc(x[5])}</td></tr>`).join('')}
 let busy=0,AF=0;
 async function save(auto){if(busy||!P)return;if(auto&&(!dirty||AF))return;busy=1;if(!auto)AF=0;const snap=JSON.stringify(D),ss=$('#ss');
  try{const r=await api('save',{uid:P.uid,data:JSON.parse(snap),base:BASE});dirty=JSON.stringify(D)!==snap?1:0;const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   ss.textContent=(auto?'Autosaved ':'Saved ')+t+(dirty?' · more changes pending':'');if(!auto)toast(r.n?`Saved. ${r.n} change(s) logged.`:'No changes to save.');
-  P=await api('get',{uid:P.uid});BASE=P.at;hist()}
+  P=await api('get',{uid:P.uid});BASE=P.at;histLog()}
  catch(x){AF=1;ss.textContent='Not saved: '+x.message;if(!auto)toast(x.message,1)}finally{busy=0}}
 setInterval(()=>{if(dirty&&!$('#v3').hidden){$('#ss').textContent='Unsaved changes…';save(1)}},15000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty&&!$('#v3').hidden)save(1)});
