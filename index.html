@@ -93,7 +93,7 @@ const FORM=[
 ['x3','Exclusion: Systemic vasculitis','r',YN],['x4','Exclusion: Immunodeficiency disorder','r',YN],
 ['x5','Exclusion: Sinonasal malignancy','r',YN],
 ['x6','Exclusion: Antibiotic use within 4 weeks before enrolment','r',YN],
-['x7','Exclusion: Systemic corticosteroid use within 4 weeks before enrolment','r',YN],
+['x7','Exclusion: Steroid use for more than 3 weeks','r',YN],
 ['dc','Date of consent','d'],['elig','Eligible','r',YN],['enr','Enrolled','r',YN],['nr','If not enrolled, reason','t']]],
 ['B','History',[
 ['age','Age (years)','n'],['sex','Sex','r','Female;Male;Other'],['res','Residence (district / state)','t'],['occ','Occupation','t'],
@@ -227,15 +227,15 @@ root.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k||t.readOn
 root.addEventListener('pointerdown',e=>{const i=e.target.closest('label')?.querySelector('input')||e.target;if(i.type=='radio')i._p=i.checked},true);
 root.addEventListener('click',e=>{const t=e.target;if(t.type=='radio'&&t._p){t.checked=false;D[t.dataset.k]='';dirty=1;calc()}if(t.type=='radio')t._p=0});
 
-async function doLogin(){try{$('#e').textContent='';S=await api('login',{u:$('#u').value.trim(),p:$('#p').value});sessionStorage.setItem('s',JSON.stringify(S));$('#p').value='';home(1)}catch(x){$('#e').textContent=x.message}}
+async function doLogin(){try{$('#e').textContent='Signing in… the first load can take a few seconds';S=await api('login',{u:$('#u').value.trim(),p:$('#p').value});sessionStorage.setItem('s',JSON.stringify(S));$('#p').value='';$('#e').textContent='';home(1)}catch(x){$('#e').textContent=x.message}}
 async function home(force){if(!force&&dirty&&!confirm('Discard unsaved changes?'))return;dirty=0;show(2);
  $('#pf').innerHTML='<option value="">All patients</option><option value="inc">CRF incomplete</option>'+MS.map((m,i)=>i>1?`<option value="${i}">Pending: ${m[0].split(' (')[0]}</option>`:'').join('');const a=S.me.role=='admin';$('#db').hidden=!(a||S.me.role=='pi');$('#site').hidden=!a;$('#site').innerHTML=SITES.map(s=>`<option>${s}</option>`).join('');
- try{ROWS=(await api('list')).rows;draw()}catch(x){toast(x.message,1)}}
+ $('#tb').innerHTML='<tr><td colspan="6">Loading patients…</td></tr>';try{ROWS=(await api('list')).rows||[];draw()}catch(x){toast(x.message,1)}}
 function draw(){const q=$('#q').value.toLowerCase();
  $('#tb').innerHTML=ROWS.filter(r=>(r.uid+r.cr+r.site).toLowerCase().includes(q)&&(!$('#pf').value||($('#pf').value=='inc'?prog(r.d).n<prog(r.d).tot:!MS[$('#pf').value][1](r.d||{})))).map(r=>{const p=prog(r.d),k=stage(r.d),pc=Math.round(p.n/p.tot*100);
   return`<tr data-u="${r.uid}"><td><b>${r.uid}</b></td><td>${esc(r.cr)}</td><td>${r.site}</td><td><div class="pb" style="grid-template-columns:1fr 38px"><i style="--w:${pc}%"></i><b>${pc}%</b></div></td><td>${k}/${MS.length} ${k?MS[k-1][0].split(' (')[0]:'New'}</td><td>${(r.at||'').slice(0,16).replace('T',' ')} ${esc(r.by)}</td></tr>`}).join('')||'<tr><td colspan="6">No patients found. Register one above.</td></tr>'}
 async function reg(){try{const r=await api('create',{cr:$('#cr').value,site:$('#site').value,consent:$('#cons').checked,cdate:$('#cdt').value});$('#cr').value='';$('#cons').checked=false;$('#reg').disabled=true;if(r.existing)toast('Already registered. Opened existing record.');await openP(r.uid)}catch(x){toast(x.message,1)}}
-async function openP(uid){try{P=await api('get',{uid});D=P.data;BASE=P.at;dirty=0;AF=0;$('#ss').textContent='';$('#id').innerHTML=`<b>Study ID ${P.uid}</b> · ${P.site} · CR ${esc(P.cr)}`;$('#hist').hidden=true;render();histLog();show(3);scrollTo(0,0)}catch(x){toast(x.message,1)}}
+async function openP(uid){try{toast('Opening record…');P=await api('get',{uid});D=P.data;BASE=P.at;dirty=0;AF=0;$('#ss').textContent='';$('#id').innerHTML=`<b>Study ID ${P.uid}</b> · ${P.site} · CR ${esc(P.cr)}`;$('#hist').hidden=true;render();histLog();show(3);scrollTo(0,0)}catch(x){toast(x.message,1)}}
 function histLog(){$('#lg').innerHTML='<tr><th>When (UTC)</th><th>Who</th><th>Field</th><th>Was</th><th>Now</th></tr>'+P.log.slice().reverse().map(x=>`<tr><td>${x[0].slice(0,16).replace('T',' ')}</td><td>${esc(x[2])}</td><td>${esc(lab(x[3]))}</td><td>${esc(x[4])}</td><td>${esc(x[5])}</td></tr>`).join('')}
 let busy=0,AF=0;
 async function save(auto){if(busy||!P)return;if(auto&&(!dirty||AF))return;busy=1;if(!auto)AF=0;const snap=JSON.stringify(D),ss=$('#ss');
